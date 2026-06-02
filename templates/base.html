@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}FutReddit - O Fórum dos Boleiros{% endblock %}</title>
+    <!-- Google Fonts: Outfit para títulos e Inter para textos -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome para ícones premium -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <!-- CSS Principal -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- HEADER -->
+    <header class="app-header">
+        <div class="header-container">
+            <a href="{{ url_for('index') }}" class="app-logo">
+                <i class="fa-solid fa-circle-nodes logo-icon"></i>
+                <span class="logo-text">Fut<span class="highlight">Reddit</span></span>
+            </a>
+            
+            <form action="{{ url_for('index') }}" method="GET" class="search-bar">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" name="q" placeholder="Pesquisar discussões, times, contratações..." value="{{ search_query or '' }}" autocomplete="off">
+                {% if active_community %}
+                    <input type="hidden" name="community" value="{{ active_community.id }}">
+                {% endif %}
+            </form>
+
+            <div class="header-actions">
+                <a href="{{ url_for('create', community=(active_community.id if active_community else None)) }}" class="btn btn-primary btn-create-post">
+                    <i class="fa-solid fa-plus"></i> Novo Post
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTAINER PRINCIPAL -->
+    <div class="app-wrapper">
+        <div class="app-container">
+            <!-- SIDEBAR ESQUERDA (Menu de Comunidades e Perfil) -->
+            <aside class="app-sidebar">
+                <!-- Painel de Usuário (Apelido divertido) -->
+                <div class="sidebar-card user-profile-card">
+                    <div class="user-avatar" style="background-color: {{ current_user.avatar_color }};">
+                        {{ current_user.username[0].upper() if current_user.username else '?' }}
+                    </div>
+                    <div class="user-info">
+                        <span class="user-label">Você é o craque:</span>
+                        <div class="username-container">
+                            <span class="username-text" id="display-username">{{ current_user.username }}</span>
+                            <button class="btn-edit-username" id="btn-edit-username" title="Alterar apelido de futebol">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Form para mudar username (oculto por padrão) -->
+                    <form id="form-change-username" class="username-edit-form hidden">
+                        <div class="input-group">
+                            <input type="text" id="input-new-username" value="{{ current_user.username }}" maxlength="25" placeholder="Novo apelido de craque...">
+                            <button type="submit" class="btn btn-success-small"><i class="fa-solid fa-check"></i></button>
+                            <button type="button" id="btn-cancel-username" class="btn btn-danger-small"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                        <span class="username-error-msg" id="username-error-msg"></span>
+                    </form>
+                </div>
+
+                <!-- Comunidades -->
+                <div class="sidebar-card">
+                    <h3 class="sidebar-title"><i class="fa-solid fa-volleyball"></i> Comunidades</h3>
+                    <ul class="community-list">
+                        <li>
+                            <a href="{{ url_for('index') }}" class="community-item {% if not active_community %}active{% endif %}">
+                                <span class="comm-icon comm-icon-all"><i class="fa-solid fa-globe"></i></span>
+                                <div class="comm-info">
+                                    <span class="comm-name">Arquibancada Geral</span>
+                                    <span class="comm-sub">Feed de todos os posts</span>
+                                </div>
+                            </a>
+                        </li>
+                        {% for comm_id, comm in COMMUNITIES.items() %}
+                        <li>
+                            <a href="{{ url_for('index', community=comm_id) }}" class="community-item {% if active_community and active_community.id == comm_id %}active{% endif %}">
+                                <span class="comm-icon bg-gradient-{{ comm_id }}">{{ comm.icon }}</span>
+                                <div class="comm-info">
+                                    <span class="comm-name">g/{{ comm_id }}</span>
+                                    <span class="comm-sub">{{ comm.name }}</span>
+                                </div>
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <!-- Estatísticas Simples / Regras -->
+                <div class="sidebar-card rules-card">
+                    <h3 class="sidebar-title"><i class="fa-solid fa-handshake-angle"></i> Regras de Ouro</h3>
+                    <ul class="rules-list">
+                        <li><span class="rule-num">1</span> Respeite a opinião sem clubismo tóxico.</li>
+                        <li><span class="rule-num">2</span> VAR manda, mas o debate é livre.</li>
+                        <li><span class="rule-num">3</span> Memes são liberados, mentiras graves não!</li>
+                    </ul>
+                </div>
+            </aside>
+
+            <!-- CONTEÚDO PRINCIPAL -->
+            <main class="app-main">
+                {% if error %}
+                    <div class="error-banner">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <span>{{ error }}</span>
+                    </div>
+                {% endif %}
+
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- JS Principal -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

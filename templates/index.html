@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if active_community %}
+        g/{{ active_community.id }} - FutReddit
+    {% else %}
+        FutReddit - O Fórum dos Boleiros
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <!-- BANNER DA COMUNIDADE (se aplicável) -->
+    {% if active_community %}
+        <div class="community-banner bg-gradient-{{ active_community.id }}">
+            <div class="banner-icon">{{ active_community.icon }}</div>
+            <div class="banner-details">
+                <h2>g/{{ active_community.id }}</h2>
+                <p>{{ active_community.desc }}</p>
+            </div>
+            <a href="{{ url_for('create', community=active_community.id) }}" class="btn btn-secondary-white">
+                <i class="fa-solid fa-pen-fancy"></i> Postar nesta comunidade
+            </a>
+        </div>
+    {% else %}
+        <!-- BOAS-VINDAS GERAL -->
+        <div class="welcome-banner">
+            <div class="welcome-content">
+                <h2>⚽ Bem-vindo à Arquibancada, Craque!</h2>
+                <p>Aqui o futebol se discute com paixão, tática e muita resenha. Voto verde (up) para golaço e vermelho (down) para canelada!</p>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- BARRA DE CLASSIFICAÇÃO / FILTROS -->
+    <div class="feed-tabs">
+        <div class="sort-tabs">
+            <a href="{{ url_for('index', sort='hot', community=(active_community.id if active_community else None), q=search_query) }}" 
+               class="tab-item {% if sort_by == 'hot' %}active{% endif %}">
+                <i class="fa-solid fa-fire"></i> Quentes
+            </a>
+            <a href="{{ url_for('index', sort='new', community=(active_community.id if active_community else None), q=search_query) }}" 
+               class="tab-item {% if sort_by == 'new' %}active{% endif %}">
+                <i class="fa-solid fa-clock"></i> Novos
+            </a>
+            <a href="{{ url_for('index', sort='top', community=(active_community.id if active_community else None), q=search_query) }}" 
+               class="tab-item {% if sort_by == 'top' %}active{% endif %}">
+                <i class="fa-solid fa-award"></i> Melhores
+            </a>
+        </div>
+        
+        {% if search_query %}
+            <div class="search-result-label">
+                Buscando por: <strong>"{{ search_query }}"</strong>
+                <a href="{{ url_for('index', sort=sort_by, community=(active_community.id if active_community else None)) }}" class="clear-search" title="Limpar busca">
+                    <i class="fa-solid fa-circle-xmark"></i>
+                </a>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- FEED DE POSTS -->
+    <div class="posts-feed">
+        {% if not posts %}
+            <div class="empty-state">
+                <div class="empty-icon">⚽</div>
+                <h3>Nenhum lance por aqui ainda...</h3>
+                <p>Nenhum post encontrado para este filtro. Que tal ser o camisa 10 e começar a resenha?</p>
+                <a href="{{ url_for('create', community=(active_community.id if active_community else None)) }}" class="btn btn-primary">
+                    <i class="fa-solid fa-plus"></i> Criar Primeiro Post
+                </a>
+            </div>
+        {% else %}
+            {% for post in posts %}
+                <article class="post-card" data-post-id="{{ post.id }}">
+                    <!-- Painel de Votação Esquerdo -->
+                    <div class="vote-panel">
+                        <button class="vote-btn vote-up {% if post.user_vote == 'up' %}active{% endif %}" 
+                                onclick="votePost({{ post.id }}, 'up')" title="Upvote (Golaço!)">
+                            <i class="fa-solid fa-chevron-up"></i>
+                        </button>
+                        <span class="vote-score {% if post.user_vote == 'up' %}score-up{% elif post.user_vote == 'down' %}score-down{% endif %}">
+                            {{ post.score }}
+                        </span>
+                        <button class="vote-btn vote-down {% if post.user_vote == 'down' %}active{% endif %}" 
+                                onclick="votePost({{ post.id }}, 'down')" title="Downvote (Canelada)">
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </button>
+                    </div>
+
+                    <!-- Conteúdo do Post -->
+                    <div class="post-content-area">
+                        <!-- Metadados -->
+                        <div class="post-meta">
+                            <span class="post-author-avatar" style="background-color: {{ post.author_color }};">
+                                {{ post.author_name[0].upper() }}
+                            </span>
+                            <span class="post-author-name">{{ post.author_name }}</span>
+                            <span class="meta-divider">•</span>
+                            <a href="{{ url_for('index', community=post.community) }}" class="post-community-badge badge-{{ post.community }}">
+                                g/{{ post.community }}
+                            </a>
+                            <span class="meta-divider">•</span>
+                            <span class="post-time" title="{{ post.created_at }} UTC">{{ post.created_at }}</span>
+                        </div>
+
+                        <!-- Título -->
+                        <h2 class="post-title">
+                            <a href="{{ url_for('post_detail', post_id=post.id) }}">{{ post.title }}</a>
+                        </h2>
+
+                        <!-- Conteúdo resumido -->
+                        <div class="post-preview">
+                            <p>{{ post.content | truncate(240) }}</p>
+                        </div>
+
+                        <!-- Rodapé do Card -->
+                        <div class="post-footer">
+                            <a href="{{ url_for('post_detail', post_id=post.id) }}" class="footer-action-btn">
+                                <i class="fa-regular fa-comment"></i>
+                                <span>Entrar em Campo & Resenhar</span>
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+        {% endif %}
+    </div>
+{% endblock %}

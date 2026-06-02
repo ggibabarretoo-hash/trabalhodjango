@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}{{ post.title }} - FutReddit{% endblock %}
+
+{% block content %}
+    <!-- BOTÃO VOLTAR -->
+    <a href="{{ url_for('index', community=post.community) }}" class="btn-back">
+        <i class="fa-solid fa-arrow-left-long"></i> Voltar para g/{{ post.community }}
+    </a>
+
+    <!-- POST COMPLETO -->
+    <article class="post-card post-detail-card" data-post-id="{{ post.id }}">
+        <!-- Painel de Votação Esquerdo -->
+        <div class="vote-panel">
+            <button class="vote-btn vote-up {% if post.user_vote == 'up' %}active{% endif %}" 
+                    onclick="votePost({{ post.id }}, 'up')" title="Upvote (Golaço!)">
+                <i class="fa-solid fa-chevron-up"></i>
+            </button>
+            <span class="vote-score {% if post.user_vote == 'up' %}score-up{% elif post.user_vote == 'down' %}score-down{% endif %}">
+                {{ post.score }}
+            </span>
+            <button class="vote-btn vote-down {% if post.user_vote == 'down' %}active{% endif %}" 
+                    onclick="votePost({{ post.id }}, 'down')" title="Downvote (Canelada)">
+                <i class="fa-solid fa-chevron-down"></i>
+            </button>
+        </div>
+
+        <!-- Conteúdo do Post -->
+        <div class="post-content-area">
+            <!-- Metadados -->
+            <div class="post-meta">
+                <span class="post-author-avatar" style="background-color: {{ post.author_color }};">
+                    {{ post.author_name[0].upper() }}
+                </span>
+                <span class="post-author-name">{{ post.author_name }}</span>
+                <span class="meta-divider">•</span>
+                <a href="{{ url_for('index', community=post.community) }}" class="post-community-badge badge-{{ post.community }}">
+                    g/{{ post.community }}
+                </a>
+                <span class="meta-divider">•</span>
+                <span class="post-time" title="{{ post.created_at }} UTC">{{ post.created_at }}</span>
+            </div>
+
+            <!-- Título Completo -->
+            <h1 class="post-detail-title">{{ post.title }}</h1>
+
+            <!-- Conteúdo Completo -->
+            <div class="post-body">
+                {% for paragraph in post.content.split('\n\n') %}
+                    <p>{{ paragraph | replace('\n', '<br>') | safe }}</p>
+                {% endfor %}
+            </div>
+        </div>
+    </article>
+
+    <!-- SEÇÃO DE COMENTÁRIOS -->
+    <div class="comments-section">
+        <h3 class="comments-section-title">
+            <i class="fa-solid fa-comments"></i> Resenha Geral
+        </h3>
+
+        <!-- Formulário para Comentário Principal (Raiz) -->
+        <form action="{{ url_for('add_comment', post_id=post.id) }}" method="POST" class="root-comment-form">
+            <div class="comment-form-header">
+                Comentando como: <strong style="color: {{ current_user.avatar_color }};">{{ current_user.username }}</strong>
+            </div>
+            <textarea name="content" placeholder="Escreva seu comentário sobre este lance..." required rows="3"></textarea>
+            <div class="comment-form-footer">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-regular fa-paper-plane"></i> Enviar Comentário
+                </button>
+            </div>
+        </form>
+
+        <!-- Lista de Comentários Aninhados -->
+        <div class="comments-tree">
+            {% if not comments %}
+                <div class="no-comments-state">
+                    <i class="fa-solid fa-comments-dollar"></i>
+                    <p>Sem resenha ainda! Compartilhe o que você acha e inicie o debate.</p>
+                </div>
+            {% else %}
+                {% macro render_comments_tree(comments_list) %}
+                    {% for comment in comments_list %}
+                        <div class="comment-node" id="comment-container-{{ comment.id }}">
+                            <div class="comment-left">
+                                <div class="comment-avatar" style="background-color: {{ comment.author_color }};">
+                                    {{ comment.author_name[0].upper() }}
+                                </div>
+                                <div class="comment-guide-line" onclick="toggleCommentCollapse({{ comment.id }})" title="Recolher respostas"></div>
+                            </div>
+                            
+                            <div class="comment-right" id="comment-body-{{ comment.id }}">
+                                <div class="comment-meta">
+                                    <span class="comment-author">{{ comment.author_name }}</span>
+                                    <span class="comment-score-badge {% if comment.user_vote == 'up' %}score-up{% elif comment.user_vote == 'down' %}score-down{% endif %}" id="comment-score-{{ comment.id }}">
+                                        {{ comment.score }} pontos
+                                    </span>
+                                    <span class="comment-time" title="{{ comment.created_at }}">{{ comment.created_at }}</span>
+                                </div>
+                                
+                                <div class="comment-text">
+                                    <p>{{ comment.content }}</p>
+                                </div>
+                                
+                                <div class="comment-actions">
+                                    <!-- Votação do comentário -->
+                                    <button class="c-vote-btn cv-up {% if comment.user_vote == 'up' %}active{% endif %}" 
+                                            onclick="voteComment({{ comment.id }}, 'up')" title="Golaço">
+                                        <i class="fa-solid fa-chevron-up"></i>
+                                    </button>
+                                    <button class="c-vote-btn cv-down {% if comment.user_vote == 'down' %}active{% endif %}" 
+                                            onclick="voteComment({{ comment.id }}, 'down')" title="Canelada">
+                                        <i class="fa-solid fa-chevron-down"></i>
+                                    </button>
+                                    <button class="comment-reply-btn" onclick="showReplyForm({{ comment.id }})">
+                                        <i class="fa-solid fa-reply"></i> Responder
+                                    </button>
+                                </div>
+                                
+                                <!-- Formulário de Resposta Aninhada (Escondido) -->
+                                <form action="{{ url_for('add_comment', post_id=post.id) }}" method="POST" class="reply-comment-form hidden" id="reply-form-{{ comment.id }}">
+                                    <input type="hidden" name="parent_id" value="{{ comment.id }}">
+                                    <textarea name="content" placeholder="Escreva sua resposta..." required rows="2"></textarea>
+                                    <div class="reply-form-buttons">
+                                        <button type="submit" class="btn btn-primary-small">Responder</button>
+                                        <button type="button" class="btn btn-secondary-small" onclick="hideReplyForm({{ comment.id }})">Cancelar</button>
+                                    </div>
+                                </form>
+                                
+                                <!-- Respostas Recursivas -->
+                                {% if comment.replies %}
+                                    <div class="comment-replies">
+                                        {{ render_comments_tree(comment.replies) }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% endmacro %}
+
+                <!-- Disparar Renderização Inicial -->
+                {{ render_comments_tree(comments) }}
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
